@@ -1,0 +1,638 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  MapPin, 
+  CloudRain, 
+  Sun, 
+  Coffee, 
+  Utensils, 
+  Train, 
+  Hotel, 
+  ShoppingBag, 
+  Camera, 
+  MessageCircle, 
+  Wallet, 
+  CheckSquare,
+  Home,
+  Map,
+  ChevronDown,
+  ChevronUp,
+  Maximize2,
+  X,
+  Trash2,
+  Plus
+} from 'lucide-react';
+
+// --- Data & Configuration ---
+
+const ITINERARY_DATA = {
+  day1: {
+    title: "Day 1：抵達與市區探索",
+    date: "第一天",
+    items: [
+      { time: "10:00", title: "關西機場抵達", icon: <Train />, note: "先領取 JR Pass，購買 ICOCA 卡", type: "transport", location: "關西機場" },
+      { time: "12:00", title: "搭乘 Haruka 特急", icon: <Train />, note: "車程約 75 分鐘，車上吃便當", type: "transport", location: "Haruka Kyoto" },
+      { time: "14:00", title: "飯店 Check-in", icon: <Hotel />, note: "寄放行李，稍微休息", type: "stay", location: "京都車站飯店" },
+      { 
+        time: "15:30", 
+        title: "京都塔看風景", 
+        icon: <Camera />, 
+        note: "門票已買好", 
+        type: "activity", 
+        location: "京都塔",
+        plans: {
+          A: { label: "登塔看風景", desc: "享受全景" },
+          B: { label: "京都車站大階梯", desc: "免費風景，還有燈光秀 (小孩跑跳)" },
+          C: { label: "飯店補眠", desc: "如果小孩太累，直接回房" }
+        }
+      },
+      { 
+        time: "18:00", 
+        title: "晚餐：名代豬排", 
+        icon: <Utensils />, 
+        note: "要排隊，建議早點到", 
+        type: "food", 
+        location: "名代豬排 京都",
+        plans: {
+          A: { label: "名代豬排", desc: "經典美味，需排隊" },
+          B: { label: "Porta 地下街", desc: "選擇多，不用淋雨" },
+          C: { label: "伊勢丹超市熟食", desc: "買回飯店舒服吃" }
+        }
+      },
+      { time: "20:00", title: "伊勢丹百貨", icon: <ShoppingBag />, note: "B1 買明天早餐水果", type: "shopping", location: "京都伊勢丹" },
+    ]
+  },
+  day2: {
+    title: "Day 2：古都風情一日遊",
+    date: "第二天",
+    items: [
+      { 
+        time: "09:00", 
+        title: "清水寺", 
+        icon: <MapPin />, 
+        note: "人多避開嬰兒車，走坡道", 
+        type: "activity", 
+        location: "清水寺",
+        plans: {
+          A: { label: "清水舞台", desc: "經典必遊" },
+          B: { label: "地主神社", desc: "就在旁邊，求緣分" },
+          C: { label: "山下咖啡店", desc: "若人潮太恐怖，直接撤退" }
+        }
+      },
+      { time: "11:30", title: "二三年坂散步", icon: <MapPin />, note: "買「七味粉」當伴手禮", type: "activity", location: "三年坂" },
+      { 
+        time: "13:00", 
+        title: "午餐：奧丹湯豆腐", 
+        icon: <Utensils />, 
+        note: "預約代號 A123", 
+        type: "food", 
+        location: "奧丹清水",
+        plans: {
+          A: { label: "奧丹湯豆腐", desc: "預約席 A123" },
+          B: { label: "藤菜美", desc: "吃糰子止餓" },
+          C: { label: "便利商店", desc: "小孩不受控時的快速解法" }
+        }
+      },
+      { time: "15:00", title: "八坂神社", icon: <MapPin />, note: "參拜", type: "activity", location: "八坂神社" },
+      { time: "17:00", title: "祇園花見小路", icon: <MapPin />, note: "運氣好可看藝妓", type: "activity", location: "花見小路" },
+      { 
+        time: "19:00", 
+        title: "晚餐：鴨川納涼床", 
+        icon: <Utensils />, 
+        note: "夏天限定，雨備去河原町", 
+        type: "food", 
+        location: "鴨川納涼床",
+        plans: {
+          A: { label: "納涼床料理", desc: "氣氛佳" },
+          B: { label: "河原町燒肉", desc: "雨天備案" },
+          C: { label: "摩斯漢堡", desc: "河原町有店，小孩最愛" }
+        }
+      },
+    ]
+  },
+  day3: {
+    title: "Day 3：伏見稻荷與返程",
+    date: "第三天",
+    items: [
+      { 
+        time: "09:30", 
+        title: "伏見稻荷大社", 
+        icon: <MapPin />, 
+        note: "千本鳥居必拍，半山腰就好", 
+        type: "activity", 
+        location: "伏見稻荷大社",
+        plans: {
+          A: { label: "攻頂", desc: "體力好再挑戰" },
+          B: { label: "半山腰折返", desc: "最適合親子的路線" },
+          C: { label: "山下吃小吃", desc: "直接逛商店街" }
+        }
+      },
+      { time: "12:00", title: "午餐：鰻魚飯", icon: <Utensils />, note: "補充體力", type: "food", location: "伏見稻荷 鰻魚飯" },
+      { time: "14:00", title: "前往機場", icon: <Train />, note: "檢查護照、機票", type: "transport", location: "關西機場" },
+    ]
+  }
+};
+
+const PHRASES = [
+  {
+    category: "餐廳用餐",
+    items: [
+      { jp: "すみません、メニューをください。", en: "Excuse me, menu please.", zh: "不好意思，請給我菜單" },
+      { jp: "子供用の椅子はありますか？", en: "Do you have a high chair?", zh: "請問有兒童椅嗎？" },
+      { jp: "お水をください。", en: "Water please.", zh: "請給我水" },
+      { jp: "お会計をお願いします。", en: "Check please.", zh: "麻煩結帳" },
+      { jp: "辛くしないでください。", en: "Not spicy please.", zh: "請不要做辣的" }
+    ]
+  },
+  {
+    category: "購物 & 交通",
+    items: [
+      { jp: "これをください。", en: "I'll take this.", zh: "我要買這個" },
+      { jp: "免税になりますか？", en: "Is this tax free?", zh: "這可以免稅嗎？" },
+      { jp: "袋はいりません。", en: "No bag needed.", zh: "不用袋子" },
+      { jp: "京都駅はどこですか？", en: "Where is Kyoto Station?", zh: "京都車站在哪裡？" }
+    ]
+  },
+  {
+    category: "緊急 & 住宿",
+    items: [
+      { jp: "トイレはどこですか？", en: "Where is the restroom?", zh: "廁所在哪裡？" },
+      { jp: "荷物を預かってもらえますか？", en: "Can you keep my bags?", zh: "可以寄放行李嗎？" },
+      { jp: "子供が具合悪いです。", en: "My child is sick.", zh: "我的孩子不舒服" }
+    ]
+  }
+];
+
+const DEFAULT_CHECKLIST = [
+  { id: 1, text: "護照 (Passport)", checked: false },
+  { id: 2, text: "機票 / 電子憑證", checked: false },
+  { id: 3, text: "日幣現金 / 信用卡", checked: false },
+  { id: 4, text: "SIM 卡 /漫遊設定", checked: false },
+  { id: 5, text: "個人常備藥品", checked: false },
+  { id: 6, text: "小孩尿布 / 奶粉", checked: false },
+  { id: 7, text: "手機充電器 / 行動電源", checked: false },
+  { id: 8, text: "雨具 (摺疊傘/輕便雨衣)", checked: false },
+];
+
+// --- Components ---
+
+const WeatherWidget = () => {
+  // Mock data simulating "Location-aware" feature
+  const forecasts = [
+    { day: "今天", icon: <Sun className="text-yellow-500" />, temp: "12° / 22°", rain: "0%" },
+    { day: "明天", icon: <CloudRain className="text-blue-500" />, temp: "10° / 18°", rain: "60%" },
+    { day: "後天", icon: <Sun className="text-yellow-500" />, temp: "11° / 20°", rain: "10%" },
+  ];
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm p-4 mb-4 border border-blue-100">
+      <div className="flex justify-between items-center mb-3">
+        <h3 className="font-bold text-gray-700 flex items-center">
+          <MapPin size={16} className="mr-1 text-red-500" /> 京都 (Kyoto)
+        </h3>
+        <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">GPS 定位中</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {forecasts.map((f, idx) => (
+          <div key={idx} className="flex flex-col items-center p-2 bg-gray-50 rounded-lg">
+            <span className="text-xs text-gray-500 font-medium mb-1">{f.day}</span>
+            <div className="mb-1">{f.icon}</div>
+            <span className="text-sm font-bold text-gray-800">{f.temp}</span>
+            <span className="text-[10px] text-blue-500 font-medium">☔ {f.rain}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 text-xs text-gray-500 text-center">
+        💡 貼心提醒：明天降雨機率高，記得幫寶貝帶雨罩喔！
+      </div>
+    </div>
+  );
+};
+
+const PlanSelector = ({ plans }) => {
+  const [activePlan, setActivePlan] = useState('A');
+  
+  if (!plans) return null;
+
+  return (
+    <div className="mt-2 bg-slate-50 p-2 rounded-lg border border-slate-200">
+      <div className="text-xs font-bold text-slate-500 mb-2 uppercase tracking-wide">決策支援：突發狀況備案</div>
+      <div className="flex space-x-1 mb-2">
+        {['A', 'B', 'C'].map((plan) => (
+          <button
+            key={plan}
+            onClick={() => setActivePlan(plan)}
+            className={`flex-1 text-xs py-1 rounded font-medium transition-colors ${
+              activePlan === plan 
+                ? 'bg-blue-600 text-white shadow-sm' 
+                : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100'
+            }`}
+          >
+            Plan {plan}
+          </button>
+        ))}
+      </div>
+      <div className="text-sm">
+        <span className="font-bold text-gray-800">{plans[activePlan].label}</span>
+        <span className="block text-xs text-gray-500 mt-1">{plans[activePlan].desc}</span>
+      </div>
+    </div>
+  );
+};
+
+const ItineraryItem = ({ item }) => {
+  const openMap = () => {
+    window.open(`https://www.google.com/maps/search/?api=1&query=${item.location}`, '_blank');
+  };
+
+  return (
+    <div className="relative pl-6 pb-8 border-l-2 border-blue-200 last:border-0 last:pb-0">
+      <div className="absolute -left-[9px] top-0 bg-white p-1 rounded-full border border-blue-200">
+        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+      </div>
+      
+      <div className="flex justify-between items-start">
+        <span className="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded mr-2 shrink-0">
+          {item.time}
+        </span>
+        <div className="flex-1">
+          <div className="flex items-center mb-1 cursor-pointer hover:text-blue-600 transition-colors" onClick={openMap}>
+            <h4 className="font-bold text-lg leading-tight mr-2">{item.title}</h4>
+            {item.icon && <span className="text-gray-400">{item.icon}</span>}
+          </div>
+          
+          <p className="text-sm text-gray-600 mb-2">{item.note}</p>
+          
+          {item.location && (
+            <button 
+              onClick={openMap}
+              className="text-xs flex items-center text-blue-500 font-medium mb-2 hover:underline"
+            >
+              <MapPin size={12} className="mr-1" /> 導航
+            </button>
+          )}
+
+          {item.plans && <PlanSelector plans={item.plans} />}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const FullScreenModal = ({ text, subText, onClose }) => {
+  return (
+    <div className="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
+      <button onClick={onClose} className="absolute top-6 right-6 text-white p-2">
+        <X size={32} />
+      </button>
+      <div className="transform rotate-90 md:rotate-0">
+        <h2 className="text-4xl md:text-6xl font-black text-white leading-snug mb-4">
+          {text}
+        </h2>
+        <p className="text-xl text-gray-400 font-medium">{subText}</p>
+      </div>
+      <p className="absolute bottom-10 text-gray-500 text-sm animate-pulse">
+        請將螢幕出示給對方
+      </p>
+    </div>
+  );
+};
+
+const ExpensesTool = () => {
+  const [items, setItems] = useState(() => {
+    const saved = localStorage.getItem('kyoto_expenses');
+    return saved ? JSON.parse(saved) : [];
+  });
+  const [desc, setDesc] = useState('');
+  const [amount, setAmount] = useState('');
+
+  useEffect(() => {
+    localStorage.setItem('kyoto_expenses', JSON.stringify(items));
+  }, [items]);
+
+  const addExpense = (e) => {
+    e.preventDefault();
+    if (!desc || !amount) return;
+    setItems([{ id: Date.now(), desc, amount: parseInt(amount) }, ...items]);
+    setDesc('');
+    setAmount('');
+  };
+
+  const removeExpense = (id) => {
+    setItems(items.filter(i => i.id !== id));
+  };
+
+  const total = items.reduce((sum, item) => sum + item.amount, 0);
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm p-4">
+      <div className="flex justify-between items-end mb-4 border-b pb-4">
+        <div>
+          <h3 className="text-gray-500 text-sm font-medium">總花費 (日幣)</h3>
+          <p className="text-3xl font-bold text-blue-600">¥{total.toLocaleString()}</p>
+        </div>
+        <button 
+          onClick={() => {if(window.confirm('確定清除所有記帳？')) setItems([])}}
+          className="text-xs text-red-400 hover:text-red-600"
+        >
+          清除全部
+        </button>
+      </div>
+
+      <form onSubmit={addExpense} className="flex gap-2 mb-4">
+        <input 
+          type="text" 
+          placeholder="項目 (如: 晚餐)" 
+          className="flex-1 border rounded px-2 py-2 text-sm"
+          value={desc}
+          onChange={(e) => setDesc(e.target.value)}
+        />
+        <input 
+          type="number" 
+          placeholder="¥" 
+          className="w-24 border rounded px-2 py-2 text-sm"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />
+        <button type="submit" className="bg-blue-600 text-white rounded p-2">
+          <Plus size={20} />
+        </button>
+      </form>
+
+      <div className="space-y-2 max-h-60 overflow-y-auto">
+        {items.length === 0 && <p className="text-center text-gray-400 text-sm py-4">尚無紀錄</p>}
+        {items.map(item => (
+          <div key={item.id} className="flex justify-between items-center text-sm p-2 bg-gray-50 rounded">
+            <span>{item.desc}</span>
+            <div className="flex items-center gap-3">
+              <span className="font-bold">¥{item.amount.toLocaleString()}</span>
+              <button onClick={() => removeExpense(item.id)} className="text-gray-400 hover:text-red-500">
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const ChecklistTool = () => {
+  const [list, setList] = useState(() => {
+    const saved = localStorage.getItem('kyoto_checklist');
+    return saved ? JSON.parse(saved) : DEFAULT_CHECKLIST;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('kyoto_checklist', JSON.stringify(list));
+  }, [list]);
+
+  const toggle = (id) => {
+    setList(list.map(item => item.id === id ? { ...item, checked: !item.checked } : item));
+  };
+
+  const progress = Math.round((list.filter(i => i.checked).length / list.length) * 100);
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm p-4">
+      <div className="mb-4">
+        <div className="flex justify-between text-sm mb-1">
+          <span className="font-bold text-gray-700">準備進度</span>
+          <span className="text-blue-600 font-bold">{progress}%</span>
+        </div>
+        <div className="w-full bg-gray-200 rounded-full h-2.5">
+          <div className="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style={{ width: `${progress}%` }}></div>
+        </div>
+      </div>
+      <div className="space-y-1">
+        {list.map(item => (
+          <div 
+            key={item.id} 
+            onClick={() => toggle(item.id)}
+            className="flex items-center p-3 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors"
+          >
+            <div className={`w-5 h-5 rounded border mr-3 flex items-center justify-center ${item.checked ? 'bg-green-500 border-green-500' : 'border-gray-300'}`}>
+              {item.checked && <CheckSquare size={14} className="text-white" />}
+            </div>
+            <span className={`${item.checked ? 'text-gray-400 line-through' : 'text-gray-700'}`}>
+              {item.text}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// --- Main App Component ---
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('dashboard'); // dashboard, day1, day2, day3, tools
+  const [focusModeData, setFocusModeData] = useState(null);
+  const [activeCategory, setActiveCategory] = useState(null);
+
+  // Scroll to top on tab change, but kept simple for this demo
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab]);
+
+  const renderContent = () => {
+    switch(activeTab) {
+      case 'dashboard':
+        return (
+          <div className="space-y-6">
+            <header className="mb-2">
+              <h1 className="text-2xl font-black text-gray-800">京都漫遊親子行 ⛩️</h1>
+              <p className="text-gray-500">Welcome to Kyoto!</p>
+            </header>
+            
+            <WeatherWidget />
+
+            <section>
+              <div className="flex justify-between items-center mb-3">
+                <h2 className="font-bold text-lg">接下來的行程</h2>
+                <button onClick={() => setActiveTab('day1')} className="text-blue-600 text-sm font-medium">查看全部</button>
+              </div>
+              <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-blue-500">
+                <div className="text-xs font-bold text-gray-400 mb-1">DAY 1 - 15:30</div>
+                <div className="text-xl font-bold mb-1">京都塔看風景</div>
+                <p className="text-gray-600 text-sm mb-2">門票已在網路上買好</p>
+                <div className="flex gap-2">
+                  <span className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-600">Plan A: 登塔</span>
+                  <span className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-600">Plan B: 車站階梯</span>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <h2 className="font-bold text-lg mb-3">常用工具</h2>
+              <div className="grid grid-cols-2 gap-3">
+                <button onClick={() => setActiveTab('tools-lang')} className="bg-indigo-50 p-4 rounded-xl flex flex-col items-center justify-center text-indigo-700 hover:bg-indigo-100 transition">
+                  <MessageCircle size={24} className="mb-2" />
+                  <span className="font-bold text-sm">手指日語</span>
+                </button>
+                <button onClick={() => setActiveTab('tools-money')} className="bg-emerald-50 p-4 rounded-xl flex flex-col items-center justify-center text-emerald-700 hover:bg-emerald-100 transition">
+                  <Wallet size={24} className="mb-2" />
+                  <span className="font-bold text-sm">記帳本</span>
+                </button>
+              </div>
+            </section>
+          </div>
+        );
+
+      case 'day1':
+      case 'day2':
+      case 'day3':
+        const dayData = ITINERARY_DATA[activeTab];
+        return (
+          <div>
+             <header className="mb-6 sticky top-0 bg-gray-50/95 backdrop-blur py-2 z-10 border-b border-gray-200">
+              <h1 className="text-xl font-black text-gray-800">{dayData.title}</h1>
+              <p className="text-sm text-gray-500">{dayData.date}</p>
+            </header>
+            <div className="space-y-2">
+              {dayData.items.map((item, idx) => (
+                <ItineraryItem key={idx} item={item} />
+              ))}
+            </div>
+            <div className="h-20"></div> {/* Spacer for bottom nav */}
+          </div>
+        );
+
+      case 'tools-lang':
+      case 'tools-money':
+      case 'tools-check':
+        return (
+          <div>
+            <header className="mb-4">
+              <h1 className="text-2xl font-black text-gray-800">旅遊百寶箱 🧳</h1>
+            </header>
+
+            <div className="flex mb-6 bg-gray-200 p-1 rounded-lg">
+              <button 
+                onClick={() => setActiveTab('tools-lang')}
+                className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${activeTab === 'tools-lang' ? 'bg-white shadow text-blue-600' : 'text-gray-500'}`}
+              >
+                溝通
+              </button>
+              <button 
+                onClick={() => setActiveTab('tools-money')}
+                className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${activeTab === 'tools-money' ? 'bg-white shadow text-blue-600' : 'text-gray-500'}`}
+              >
+                記帳
+              </button>
+              <button 
+                onClick={() => setActiveTab('tools-check')}
+                className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${activeTab === 'tools-check' ? 'bg-white shadow text-blue-600' : 'text-gray-500'}`}
+              >
+                清單
+              </button>
+            </div>
+
+            {activeTab === 'tools-lang' && (
+              <div className="space-y-4">
+                {PHRASES.map((category, idx) => (
+                  <div key={idx} className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
+                    <button 
+                      onClick={() => setActiveCategory(activeCategory === idx ? null : idx)}
+                      className="w-full flex justify-between items-center p-4 bg-gray-50 font-bold text-gray-700"
+                    >
+                      {category.category}
+                      {activeCategory === idx ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                    </button>
+                    {activeCategory === idx && (
+                      <div className="divide-y divide-gray-100">
+                        {category.items.map((item, i) => (
+                          <div 
+                            key={i} 
+                            onClick={() => setFocusModeData({ text: item.jp, sub: item.en })}
+                            className="p-4 hover:bg-blue-50 cursor-pointer flex justify-between items-center group"
+                          >
+                            <div>
+                              <p className="font-bold text-gray-800 mb-1">{item.zh}</p>
+                              <p className="text-xs text-gray-400">{item.en}</p>
+                            </div>
+                            <Maximize2 size={16} className="text-gray-300 group-hover:text-blue-500" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <p className="text-center text-xs text-gray-400 mt-4">點擊句子可開啟全螢幕專注模式</p>
+              </div>
+            )}
+
+            {activeTab === 'tools-money' && <ExpensesTool />}
+            
+            {activeTab === 'tools-check' && <ChecklistTool />}
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="bg-gray-50 min-h-screen pb-24 font-sans text-gray-800">
+      {/* Main Content Area */}
+      <main className="max-w-md mx-auto p-5 min-h-screen bg-white md:shadow-2xl md:my-8 md:rounded-3xl md:min-h-[800px] overflow-hidden relative">
+        {renderContent()}
+      </main>
+
+      {/* Focus Mode Modal */}
+      {focusModeData && (
+        <FullScreenModal 
+          text={focusModeData.text} 
+          subText={focusModeData.sub} 
+          onClose={() => setFocusModeData(null)} 
+        />
+      )}
+
+      {/* Sticky Bottom Nav */}
+      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-6 py-3 flex justify-between items-center z-40 md:max-w-md md:mx-auto md:rounded-b-3xl md:absolute md:bottom-0">
+        <button 
+          onClick={() => setActiveTab('dashboard')} 
+          className={`flex flex-col items-center space-y-1 ${activeTab === 'dashboard' ? 'text-blue-600' : 'text-gray-400'}`}
+        >
+          <Home size={24} />
+          <span className="text-[10px] font-medium">首頁</span>
+        </button>
+        <button 
+          onClick={() => setActiveTab('day1')} 
+          className={`flex flex-col items-center space-y-1 ${['day1','day2','day3'].includes(activeTab) ? 'text-blue-600' : 'text-gray-400'}`}
+        >
+          <Map size={24} />
+          <span className="text-[10px] font-medium">行程</span>
+        </button>
+        <div className="w-px h-8 bg-gray-200 mx-2"></div>
+        <div className="flex space-x-1 bg-gray-100 rounded-full p-1">
+          <button 
+            onClick={() => setActiveTab('day1')} 
+            className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center ${activeTab === 'day1' ? 'bg-white shadow text-blue-600' : 'text-gray-500'}`}
+          >
+            D1
+          </button>
+          <button 
+            onClick={() => setActiveTab('day2')} 
+            className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center ${activeTab === 'day2' ? 'bg-white shadow text-blue-600' : 'text-gray-500'}`}
+          >
+            D2
+          </button>
+          <button 
+            onClick={() => setActiveTab('day3')} 
+            className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center ${activeTab === 'day3' ? 'bg-white shadow text-blue-600' : 'text-gray-500'}`}
+          >
+            D3
+          </button>
+        </div>
+        <button 
+          onClick={() => setActiveTab('tools-lang')} 
+          className={`flex flex-col items-center space-y-1 ${activeTab.startsWith('tools') ? 'text-blue-600' : 'text-gray-400'}`}
+        >
+          <CheckSquare size={24} />
+          <span className="text-[10px] font-medium">工具</span>
+        </button>
+      </nav>
+    </div>
+  );
+}
