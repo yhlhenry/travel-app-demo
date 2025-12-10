@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>京都漫遊親子行 - 隨身助理</title>
     <style>
-        /* * CSS 設定 (依據規格書：不使用外部 CSS) 
+        /* * CSS 設定 (依據規格書：不使用外部 CSS ) 
          */
         :root {
             --primary-color: #ff6b6b; /* 親子遊溫馨色調 */
@@ -37,7 +37,7 @@
         h1 { margin: 0; font-size: 1.5rem; }
         .subtitle { font-size: 0.9rem; opacity: 0.9; margin-top: 5px; }
 
-        /* 天氣儀表板 */
+        /* 天氣儀表板 [cite: 30] */
         .weather-widget {
             background: rgba(255, 255, 255, 0.2);
             padding: 10px;
@@ -52,7 +52,7 @@
 
         /* 頁面容器 */
         .page-container {
-            display: none; /* SPA 切換機制 */
+            display: none; /* SPA 切換機制 [cite: 27] */
             padding: 15px;
             animation: fadeIn 0.3s ease;
         }
@@ -63,7 +63,7 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
-        /* 行程卡片 */
+        /* 行程卡片 [cite: 41] */
         .timeline-item {
             background: var(--card-bg);
             border-radius: 12px;
@@ -77,7 +77,7 @@
         .location { font-size: 1.2rem; font-weight: 600; margin: 5px 0; }
         .note { font-size: 0.9rem; color: #666; background: #f0f0f0; padding: 8px; border-radius: 6px; margin-top: 8px; }
         
-        /* 防呆警示 */
+        /* 防呆警示 [cite: 48, 49] */
         .alert {
             border: 2px solid #ff4757;
             background-color: #ffe0e3;
@@ -99,7 +99,7 @@
         }
         .btn-map { background-color: #4285F4; } /* Google Maps Blue */
 
-        /* 手指日語 */
+        /* 手指日語 [cite: 35] */
         .accordion {
             background-color: var(--card-bg);
             border-radius: 8px;
@@ -128,7 +128,7 @@
         .phrase-jp { font-size: 1.1rem; font-weight: bold; color: #333; }
         .phrase-tw { font-size: 0.9rem; color: #888; }
 
-        /* 全螢幕專注模式 Modal */
+        /* 全螢幕專注模式 Modal [cite: 37, 38] */
         #focus-modal {
             display: none;
             position: fixed;
@@ -146,14 +146,14 @@
         #focus-text { font-size: 3.5rem; line-height: 1.4; font-weight: bold; }
         #focus-close { position: absolute; top: 30px; right: 30px; font-size: 2rem; cursor: pointer; color: #888; }
 
-        /* 記帳本 */
+        /* 記帳本 [cite: 51] */
         .expense-form { display: flex; gap: 10px; margin-bottom: 20px; }
         .expense-input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
         .expense-list { list-style: none; padding: 0; }
         .expense-item { background: white; padding: 10px; margin-bottom: 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
         .total-banner { background: #333; color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; font-size: 1.2rem; display: flex; justify-content: space-between; }
 
-        /* 底部導航列 */
+        /* 底部導航列 [cite: 28] */
         .bottom-nav {
             position: fixed;
             bottom: 0;
@@ -338,4 +338,201 @@
                 </div>
                 <div class="phrase-card" onclick="showFocusMode('これをください。')">
                     <div class="phrase-jp">これをください。</div>
-                    <div class="phrase-tw">我要
+                    <div class="phrase-tw">我要這個。</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="accordion">
+            <div class="accordion-header" onclick="toggleAccordion(this)">
+                緊急狀況 (Emergency) <span>▼</span>
+            </div>
+            <div class="accordion-content">
+                <div class="phrase-card" onclick="showFocusMode('トイレはどこですか？')">
+                    <div class="phrase-jp">トイレはどこですか？</div>
+                    <div class="phrase-tw">廁所在哪裡？</div>
+                </div>
+                <div class="phrase-card" onclick="showFocusMode('助けてください！')">
+                    <div class="phrase-jp">助けてください！</div>
+                    <div class="phrase-tw">請幫幫我！</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-expenses" class="page-container">
+        <h2>💰 旅遊記帳</h2>
+        <div class="total-banner">
+            <span>總花費 (日圓)</span>
+            <span id="total-amount">¥0</span>
+        </div>
+        
+        <div class="expense-form">
+            <input type="text" id="expense-name" class="expense-input" placeholder="項目 (如: 章魚燒)">
+            <input type="number" id="expense-cost" class="expense-input" placeholder="金額">
+        </div>
+        <button class="btn" style="width:100%" onclick="addExpense()">新增紀錄</button>
+        <button class="btn" style="width:100%; background-color:#999; margin-top:5px;" onclick="clearExpenses()">清除所有</button>
+
+        <ul id="expense-list" class="expense-list" style="margin-top:20px;">
+            </ul>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-btn active" onclick="switchPage('itinerary', this)">
+            <div class="nav-icon">📅</div>
+            <div>行程</div>
+        </button>
+        <button class="nav-btn" onclick="switchPage('translate', this)">
+            <div class="nav-icon">🗣️</div>
+            <div>溝通</div>
+        </button>
+        <button class="nav-btn" onclick="switchPage('expenses', this)">
+            <div class="nav-icon">💰</div>
+            <div>記帳</div>
+        </button>
+    </nav>
+
+    <div id="focus-modal" onclick="closeFocusMode()">
+        <span id="focus-close">✕</span>
+        <div id="focus-text"></div>
+    </div>
+
+    <script>
+        /* * JavaScript 邏輯 (不使用外部檔案 ) 
+         */
+
+        // 1. 初始化與導航邏輯 [cite: 27, 29]
+        function switchPage(pageId, btn) {
+            // 隱藏所有頁面
+            document.querySelectorAll('.page-container').forEach(el => el.classList.remove('active'));
+            // 顯示目標頁面
+            document.getElementById('page-' + pageId).classList.add('active');
+            
+            // 更新導航按鈕狀態
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+
+        function showDay(dayNum) {
+            document.querySelectorAll('.day-content').forEach(el => el.style.display = 'none');
+            document.getElementById('day-' + dayNum).style.display = 'block';
+        }
+
+        // 2. 天氣 API 整合 (Location-aware Weather) [cite: 31, 32]
+        // 使用 Open-Meteo 免費 API (無需 Key)
+        async function fetchWeather() {
+            const widget = document.getElementById('weather-widget');
+            // 預設京都座標 (Fallback)
+            const lat = 35.0116; 
+            const lon = 135.7681;
+
+            try {
+                const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=precipitation_probability_max&timezone=Asia%2FTokyo`);
+                const data = await response.json();
+                
+                // 解析天氣代碼 [cite: 33]
+                const code = data.current_weather.weathercode;
+                let icon = '☁️';
+                if (code <= 3) icon = '☀️';
+                else if (code <= 60) icon = '🌧️';
+                else icon = '⛈️';
+
+                const temp = data.current_weather.temperature;
+                const rainProb = data.daily.precipitation_probability_max[0];
+
+                widget.innerHTML = `
+                    <div class="weather-icon">${icon}</div>
+                    <div class="weather-info">
+                        <div style="font-weight:bold;">京都見面溫度 ${temp}°C</div>
+                        <div>今日降雨機率: ${rainProb}% [cite: 34]</div>
+                    </div>
+                `;
+            } catch (e) {
+                widget.innerHTML = '<div class="weather-info">天氣資訊載入失敗 (離線模式)</div>';
+            }
+        }
+        
+        // 啟動時抓取天氣
+        fetchWeather();
+
+        // 3. 手指日語功能 [cite: 36, 38]
+        function toggleAccordion(header) {
+            const content = header.nextElementSibling;
+            const isVisible = content.style.display === 'block';
+            content.style.display = isVisible ? 'none' : 'block';
+        }
+
+        function showFocusMode(text) {
+            const modal = document.getElementById('focus-modal');
+            const modalText = document.getElementById('focus-text');
+            modalText.innerText = text;
+            modal.style.display = 'flex';
+        }
+
+        function closeFocusMode() {
+            document.getElementById('focus-modal').style.display = 'none';
+        }
+
+        // 4. 記帳本 (LocalStorage) [cite: 51, 53]
+        const STORAGE_KEY = 'kyoto_trip_expenses';
+        let expenses = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+        function renderExpenses() {
+            const list = document.getElementById('expense-list');
+            const totalEl = document.getElementById('total-amount');
+            list.innerHTML = '';
+            let total = 0;
+
+            expenses.forEach((item, index) => {
+                total += parseInt(item.cost);
+                const li = document.createElement('li');
+                li.className = 'expense-item';
+                li.innerHTML = `
+                    <span>${item.name}</span>
+                    <span>¥${item.cost} <button onclick="deleteExpense(${index})" style="color:red;border:none;background:none;">✕</button></span>
+                `;
+                list.appendChild(li);
+            });
+
+            totalEl.innerText = `¥${total}`;
+        }
+
+        function addExpense() {
+            const nameEl = document.getElementById('expense-name');
+            const costEl = document.getElementById('expense-cost');
+            const name = nameEl.value;
+            const cost = costEl.value;
+
+            if (name && cost) {
+                expenses.push({ name, cost });
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses)); // Persistence [cite: 53]
+                nameEl.value = '';
+                costEl.value = '';
+                renderExpenses();
+            }
+        }
+
+        function deleteExpense(index) {
+            expenses.splice(index, 1);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+            renderExpenses();
+        }
+
+        function clearExpenses() {
+            if(confirm('確定要清除所有記帳紀錄嗎？')) {
+                expenses = [];
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+                renderExpenses();
+            }
+        }
+
+        // 初始化記帳列表
+        renderExpenses();
+
+    </script>
+</body>
+</html>
